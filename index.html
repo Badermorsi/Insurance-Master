@@ -46,8 +46,10 @@
           ========================================================= */
 
           .app{
+              position:fixed;
+              inset:0;
               width:100%;
-              height:100vh;
+              height:auto;
 
               display:flex;
               flex-direction:column;
@@ -55,15 +57,24 @@
               overflow:hidden;
           }
 
+          .page-password-gate[hidden]{
+              display:none !important;
+          }
+
           #mainApp[hidden]{
               display:none !important;
           }
 
           .page-password-gate{
-              min-height:100vh;
+              position:fixed;
+              inset:0;
+              width:100%;
+              height:100vh;
+              height:100dvh;
               display:grid;
               place-items:center;
               padding:24px;
+              overflow-y:auto;
               background:radial-gradient(circle at top left,#e7f3f5 0,#f3f6f8 48%,#e8eef1 100%);
           }
 
@@ -213,7 +224,6 @@
               font-size:12px;
               font-weight:650;
           }
-
 
           /* =========================================================
              TOP BRAND
@@ -1366,6 +1376,26 @@
               border-color:#24899a;
               box-shadow:0 0 0 3px rgba(36,137,154,.11);
           }
+
+          .formulary-suggestions{
+              display:flex;
+              flex-wrap:wrap;
+              align-items:center;
+              gap:5px;
+              color:#687982;
+              font-size:11px;
+          }
+          .formulary-suggestions[hidden]{display:none;}
+          .formulary-suggestions button{
+              border:1px solid #b9d4d9;
+              border-radius:14px;
+              padding:4px 9px;
+              background:#ffffff;
+              color:#12697a;
+              font:inherit;
+              cursor:pointer;
+          }
+          .formulary-suggestions button:hover{background:#eaf5f6;}
 
           .formulary-search-bar[hidden]{
               display:none;
@@ -3144,6 +3174,8 @@
               }
 
               .app{
+                  position:relative;
+                  inset:auto;
                   height:auto;
                   min-height:100vh;
               }
@@ -3231,7 +3263,7 @@
                   <h1>Insurance All List</h1>
                   <p>Sign in with your branch account to open the dashboard.</p>
                   <label for="pagePasswordUsername">Username</label>
-                  <input id="pagePasswordUsername" type="text" value="Zone O" autocomplete="username" readonly required>
+                  <input id="pagePasswordUsername" type="text" value="Alainpharmacy" autocomplete="username" readonly required>
                   <label for="pagePasswordInput">Password</label>
                   <div class="password-input-wrap">
                       <input id="pagePasswordInput" type="password" autocomplete="current-password" required autofocus>
@@ -3245,13 +3277,13 @@
                           title="Show password"
                       >
                           <svg viewBox="0 0 24 24" aria-hidden="true">
-                              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+                              <path d="M2 12s3.6-7 10-7 10 7 10 7S18.4 19 12 19 2 12 2 12Z"></path>
                               <circle cx="12" cy="12" r="3"></circle>
                           </svg>
                       </button>
                   </div>
                   <button id="pagePasswordLogin" class="page-password-submit" type="button">Login</button>
-                  <div id="pagePasswordError" class="page-password-error" role="alert" hidden>That username or password is not correct. Please try again.</div>
+                  <div id="pagePasswordError" class="page-password-error" role="alert" hidden></div>
               </form>
           </main>
 
@@ -3376,10 +3408,12 @@
               <label class="formulary-search-field">
                   <span data-formulary-search-label="brand">Brand Name</span>
                   <input type="search" data-formulary-search="brand" placeholder="Search by brand name" autocomplete="off">
+                  <div class="formulary-suggestions" data-formulary-suggestions="brand" hidden></div>
               </label>
               <label class="formulary-search-field">
                   <span>Generic Name</span>
                   <input type="search" data-formulary-search="generic" placeholder="Search by generic name" autocomplete="off">
+                  <div class="formulary-suggestions" data-formulary-suggestions="generic" hidden></div>
               </label>
               <label class="formulary-search-field">
                   <span>Strength</span>
@@ -3395,6 +3429,13 @@
               <label class="formulary-search-field">
                   <span>Brand Name or HAAD Code</span>
                   <input id="eyeSearchInput" type="search" placeholder="Search brand name or HAAD code" autocomplete="off">
+              </label>
+          </div>
+
+          <div id="vitaminsSearchBar" class="eye-search-bar" hidden>
+              <label class="formulary-search-field">
+                  <span>Brand Name or HAAD Code</span>
+                  <input id="vitaminsSearchInput" type="search" placeholder="Search brand name or HAAD code" autocomplete="off">
               </label>
           </div>
 
@@ -3672,12 +3713,6 @@
                   files:["Refill date.json"]
               },
 
-              {
-                  id:"eligibility",
-                  name:"Eligibility Portals",
-                  files:["Eligibility Portals.json"]
-              },
-
             {
                 id:"rx",
                 name:"Rx Validity",
@@ -3711,13 +3746,10 @@
 
               ...remainingTabs.filter(tab =>
                   tab.id !== "refill" &&
-                  tab.id !== "eligibility" &&
                   tab.id !== "vitamins"
               ),
 
-              remainingTabs.find(tab => tab.id === "refill"),
-
-              remainingTabs.find(tab => tab.id === "eligibility")
+              remainingTabs.find(tab => tab.id === "refill")
 
           ].filter(Boolean);
 
@@ -3764,6 +3796,7 @@
           const medicineAlternativeFilters = new Map();
 
           let eyeSearchValue = "";
+          let vitaminsSearchValue = "";
 
           const contactsOriginalRowIndexes = new WeakMap();
 
@@ -3840,6 +3873,12 @@
           const eyeSearchInput =
               document.getElementById("eyeSearchInput");
 
+          const vitaminsSearchBar =
+              document.getElementById("vitaminsSearchBar");
+
+          const vitaminsSearchInput =
+              document.getElementById("vitaminsSearchInput");
+
           const recordNumber =
               document.getElementById("recordNumber");
 
@@ -3863,9 +3902,13 @@
               document.getElementById("checkAlternativeButton").hidden =
                   !tab || tab.id !== "apg" || !selectedMedicineRow || selectedMedicineRow.tabId !== tab.id;
               eyeSearchBar.hidden = !tab || tab.id !== "eye";
+              vitaminsSearchBar.hidden = !tab || tab.id !== "vitamins";
 
               if(tab && tab.id === "eye"){
                   eyeSearchInput.value = eyeSearchValue;
+              }
+              if(tab && tab.id === "vitamins"){
+                  vitaminsSearchInput.value = vitaminsSearchValue;
               }
 
               if(!supported){
@@ -3896,6 +3939,7 @@
               formularySearchInputs.forEach(input => {
                   input.value = values[input.dataset.formularySearch] || "";
               });
+              document.querySelectorAll("[data-formulary-suggestions]").forEach(panel => panel.hidden = true);
           }
 
           document.addEventListener("focusin",event => {
@@ -3918,13 +3962,38 @@
                   formularySearchValues[currentTab.id][key] = input.value;
                   if(currentTab.rows){
                       renderTable(currentTab,++renderVersion);
+                      renderFormularySuggestions(input,currentTab,currentTab.rows);
                   }
+              });
+          });
+
+          // Apply a spelling suggestion only after the user clicks it.
+          document.querySelectorAll("[data-formulary-suggestions]").forEach(panel => {
+              panel.addEventListener("click",event => {
+                  const button = event.target.closest("button[data-suggestion]");
+                  if(!button || !currentTab || !currentTab.rows){ return; }
+                  const key = panel.dataset.formularySuggestions;
+                  const input = formularySearchInputs.find(item => item.dataset.formularySearch === key);
+                  if(!input){ return; }
+                  input.value = button.dataset.suggestion;
+                  formularySearchValues[currentTab.id][key] = input.value;
+                  panel.hidden = true;
+                  panel.replaceChildren();
+                  renderTable(currentTab,++renderVersion);
+                  input.focus();
               });
           });
 
           eyeSearchInput.addEventListener("input",() => {
               eyeSearchValue = eyeSearchInput.value;
               if(currentTab && currentTab.id === "eye" && currentTab.rows){
+                  renderTable(currentTab,++renderVersion);
+              }
+          });
+
+          vitaminsSearchInput.addEventListener("input",() => {
+              vitaminsSearchValue = vitaminsSearchInput.value;
+              if(currentTab && currentTab.id === "vitamins" && currentTab.rows){
                   renderTable(currentTab,++renderVersion);
               }
           });
@@ -5315,6 +5384,30 @@
                   );
           }
 
+          function matchesVitaminsBrandSearch(row,tab,columns){
+              const query = String(vitaminsSearchValue || "").trim().toLowerCase();
+              if(!query || tab.id !== "vitamins"){
+                  return true;
+              }
+
+              const brandColumn = columns.find(column => {
+                  const normalized = normalizeColumnName(column);
+                  return ["proactivename","brandname","tradename","itemname","productname","medicinename"]
+                      .some(candidate => normalized === candidate || normalized.startsWith(candidate));
+              });
+              const haadCodeColumn = columns.find(column =>
+                  normalizeColumnName(column) === "haadcode"
+              );
+
+              return [brandColumn,haadCodeColumn]
+                  .filter(Boolean)
+                  .some(column =>
+                      getFormularyCellValue(row,column,columns)
+                          .toLowerCase()
+                          .includes(query)
+                  );
+          }
+
           function getVisibleRows(rows){
 
               if(currentTab && medicineAlternativeFilters.has(currentTab.id)){
@@ -5333,6 +5426,10 @@
                   currentTab.id === "eye" &&
                   String(eyeSearchValue || "").trim() !== "";
 
+              const hasVitaminsSearch =
+                  currentTab.id === "vitamins" &&
+                  String(vitaminsSearchValue || "").trim() !== "";
+
               const searchColumns = hasFormularySearch
                   ? getFormularySearchColumns(currentTab,currentTab.rows || rows)
                   : null;
@@ -5343,7 +5440,8 @@
               if(
                   (!state || state.size === 0) &&
                   !hasFormularySearch &&
-                  !hasEyeSearch
+                  !hasEyeSearch &&
+                  !hasVitaminsSearch
               ){
                   return applyMedicineAlternativeFilter(rows);
               }
@@ -5420,6 +5518,15 @@
                               getColumns(currentTab,currentTab.rows || rows)
                           )
                       )
+                      &&
+                      (
+                          !hasVitaminsSearch ||
+                          matchesVitaminsBrandSearch(
+                              rows[i],
+                              currentTab,
+                              getColumns(currentTab,currentTab.rows || rows)
+                          )
+                      )
                   ){
                       result.push(rows[i]);
                   }
@@ -5427,6 +5534,169 @@
               }
 
               return applyMedicineAlternativeFilter(result);
+          }
+
+
+          /* =========================================================
+             FAST TYPO SUGGESTIONS (APG / HAAD ONLY)
+          ========================================================= */
+
+          const formularySuggestionCache = new WeakMap();
+
+          function normalizeSuggestionText(value){
+              return String(value || "")
+                  .toLowerCase()
+                  .normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g,"")
+                  .replace(/[^a-z0-9]+/g,"");
+          }
+
+          // Bounded Levenshtein distance: stops early once the candidate
+          // cannot be within the small typo threshold.
+          function boundedEditDistance(a,b,limit){
+              if(a === b){ return 0; }
+              if(Math.abs(a.length-b.length) > limit){ return limit+1; }
+              if(a.length > b.length){ const swap=a; a=b; b=swap; }
+              let previous = new Array(a.length+1);
+              let current = new Array(a.length+1);
+              for(let j=0;j<=a.length;j++){ previous[j]=j; }
+              for(let i=1;i<=b.length;i++){
+                  current[0]=i;
+                  let rowMin=current[0];
+                  const start=Math.max(1,i-limit);
+                  const end=Math.min(a.length,i+limit);
+                  for(let j=1;j<start;j++){ current[j]=limit+1; }
+                  for(let j=start;j<=end;j++){
+                      const cost=a[j-1]===b[i-1] ? 0 : 1;
+                      current[j]=Math.min(
+                          previous[j]+1,
+                          current[j-1]+1,
+                          previous[j-1]+cost
+                      );
+                      if(current[j]<rowMin){ rowMin=current[j]; }
+                  }
+                  for(let j=end+1;j<=a.length;j++){ current[j]=limit+1; }
+                  if(rowMin>limit){ return limit+1; }
+                  const swap=previous; previous=current; current=swap;
+              }
+              return previous[a.length] <= limit ? previous[a.length] : limit+1;
+          }
+
+          function getFormularySuggestionCandidates(tab,rows,key){
+              let byKey = formularySuggestionCache.get(rows);
+              if(!byKey){
+                  byKey={};
+                  formularySuggestionCache.set(rows,byKey);
+              }
+              if(byKey[key]){ return byKey[key]; }
+
+              const columns=getColumns(tab,rows);
+              const searchColumns=getFormularySearchColumns(tab,rows);
+              const column=searchColumns[key];
+              if(!column){ byKey[key]=[]; return byKey[key]; }
+
+              const unique=new Map();
+              for(let i=0;i<rows.length;i++){
+                  const value=getFormularyCellValue(rows[i],column,columns).trim();
+                  const normalized=normalizeSuggestionText(value);
+                  if(value && normalized.length>=3 && !unique.has(normalized)){
+                      unique.set(normalized,value);
+                  }
+              }
+              byKey[key]=Array.from(unique,([normalized,value])=>({normalized,value}));
+              return byKey[key];
+          }
+
+          function renderFormularySuggestions(input,tab,rows){
+              const key=input.dataset.formularySearch;
+              const panel=document.querySelector(
+                  `[data-formulary-suggestions="${key}"]`
+              );
+              if(!panel){ return; }
+
+              const query=String(input.value || "").trim();
+              const normalizedQuery=normalizeSuggestionText(query);
+              const hide=()=>{
+                  panel.hidden=true;
+                  panel.replaceChildren();
+              };
+
+              // Start as soon as a short, meaningful query has zero results.
+              // Two characters is the minimum to avoid noisy one-letter guesses.
+              if(
+                  !query || normalizedQuery.length<2 ||
+                  (key!=="brand" && key!=="generic") ||
+                  !tab || (tab.id!=="apg" && tab.id!=="haad") ||
+                  getVisibleRows(rows).length!==0
+              ){
+                  hide();
+                  return;
+              }
+
+              const candidates=getFormularySuggestionCandidates(tab,rows,key);
+              const queryLength=normalizedQuery.length;
+              const maxDistance=queryLength<=5 ? 1 : 2;
+              const ranked=[];
+
+              // Compare against the beginning of the complete name and each
+              // word. This supports live partial typing (e.g. "bruf" -> Brufen)
+              // rather than waiting for the user to finish the medicine name.
+              for(const candidate of candidates){
+                  if(candidate.normalized===normalizedQuery){ continue; }
+                  let bestDistance=maxDistance+1;
+                  const targets=[candidate.normalized];
+                  const words=candidate.value.split(/\s+/);
+                  for(const word of words){
+                      const normalizedWord=normalizeSuggestionText(word);
+                      if(normalizedWord.length>=2){ targets.push(normalizedWord); }
+                  }
+
+                  for(const target of targets){
+                      const minLength=Math.max(1,queryLength-maxDistance);
+                      const maxLength=Math.min(target.length,queryLength+maxDistance);
+                      for(let length=minLength;length<=maxLength;length++){
+                          const prefix=target.slice(0,length);
+                          const distance=boundedEditDistance(
+                              normalizedQuery,
+                              prefix,
+                              maxDistance
+                          );
+                          if(distance<bestDistance){ bestDistance=distance; }
+                          if(bestDistance===0){ break; }
+                      }
+                      if(bestDistance===0){ break; }
+                  }
+
+                  if(bestDistance<=maxDistance){
+                      ranked.push({
+                          value:candidate.value,
+                          distance:bestDistance,
+                          lengthGap:Math.abs(candidate.normalized.length-queryLength)
+                      });
+                  }
+              }
+
+              if(!ranked.length){ hide(); return; }
+              ranked.sort((a,b)=>
+                  a.distance-b.distance ||
+                  a.lengthGap-b.lengthGap ||
+                  a.value.localeCompare(b.value)
+              );
+
+              const fragment=document.createDocumentFragment();
+              const heading=document.createElement("span");
+              heading.textContent="Did you mean:";
+              fragment.appendChild(heading);
+
+              for(const suggestion of ranked.slice(0,5)){
+                  const button=document.createElement("button");
+                  button.type="button";
+                  button.dataset.suggestion=suggestion.value;
+                  button.textContent=suggestion.value;
+                  fragment.appendChild(button);
+              }
+              panel.replaceChildren(fragment);
+              panel.hidden=false;
           }
 
 
@@ -12027,6 +12297,13 @@ function getRowsForDependentFilter(tab, column){
             }
         }
 
+        if(tab.id === "vitamins" && String(vitaminsSearchValue || "").trim()){
+            const vitaminColumns = getColumns(tab,tab.rows || rows);
+            if(!matchesVitaminsBrandSearch(row,tab,vitaminColumns)){
+                return false;
+            }
+        }
+
         // Also respect the APG / HAAD formulary search fields.
         if(tab.id === "apg" || tab.id === "haad"){
             const searches = formularySearchValues[tab.id];
@@ -12999,6 +13276,11 @@ if(terms.length === 0){
                           eyeSearchInput.value = "";
                       }
 
+                      if(currentTab.id === "vitamins"){
+                          vitaminsSearchValue = "";
+                          vitaminsSearchInput.value = "";
+                      }
+
 
                       if(
                           currentTab.id === "ppi"
@@ -13142,56 +13424,163 @@ if(terms.length === 0){
               }
           });
 
+          const authWorkerUrl =
+              "https://insurance-all-list-auth.badermorsi.workers.dev";
+          const sessionTokenKey = "insuranceAllListSessionToken";
+          const sessionExpiryKey = "insuranceAllListSessionExpiry";
+          let sessionExpiryTimer = null;
+          let dashboardInitialized = false;
+
+          function clearAuthSession(){
+              sessionStorage.removeItem(sessionTokenKey);
+              sessionStorage.removeItem(sessionExpiryKey);
+              if(sessionExpiryTimer !== null){
+                  clearTimeout(sessionExpiryTimer);
+                  sessionExpiryTimer = null;
+              }
+          }
+
+          function showPasswordGate(message = ""){
+              clearAuthSession();
+              document.getElementById("mainApp").hidden = true;
+              document.getElementById("pagePasswordGate").hidden = false;
+              pagePasswordInput.value = "";
+              pagePasswordError.textContent = message;
+              pagePasswordError.hidden = !message;
+              pagePasswordInput.focus();
+          }
+
+          function showDashboard(){
+              document.getElementById("pagePasswordGate").hidden = true;
+              document.getElementById("mainApp").hidden = false;
+              if(!dashboardInitialized){
+                  dashboardInitialized = true;
+                  createTabs();
+                  openTab("apg");
+              }
+          }
+
+          function endExpiredSession(){
+              showPasswordGate("Your 8-hour session has ended. Please sign in again.");
+          }
+
+          function scheduleSessionExpiry(expiresAt){
+              if(sessionExpiryTimer !== null){
+                  clearTimeout(sessionExpiryTimer);
+              }
+              const remaining = Math.max(0, expiresAt - Date.now());
+              sessionExpiryTimer = setTimeout(endExpiredSession, remaining);
+          }
+
+          async function handlePagePasswordLogin(){
+              const loginButton = document.getElementById("pagePasswordLogin");
+              loginButton.disabled = true;
+              pagePasswordError.hidden = true;
+
+              try{
+                  const password = pagePasswordInput.value;
+                  if(!password){
+                      throw new Error("Enter your password.");
+                  }
+
+                  const response = await fetch(authWorkerUrl + "/auth/login", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ password })
+                  });
+                  const result = await response.json().catch(() => ({}));
+
+                  if(!response.ok || !result.success || !result.sessionToken){
+                      throw new Error(result.error || "Login failed. Please check your password.");
+                  }
+
+                  const sessionSeconds = Math.min(
+                      Number(result.expiresIn) || 28800,
+                      28800
+                  );
+                  const expiresAt = Date.now() + sessionSeconds * 1000;
+                  sessionStorage.setItem(sessionTokenKey, result.sessionToken);
+                  sessionStorage.setItem(sessionExpiryKey, String(expiresAt));
+                  pagePasswordInput.value = "";
+                  scheduleSessionExpiry(expiresAt);
+                  showDashboard();
+              }catch(error){
+                  pagePasswordError.textContent =
+                      error.message || "Login failed. Please try again.";
+                  pagePasswordError.hidden = false;
+              }finally{
+                  loginButton.disabled = false;
+              }
+          }
+
           document
               .getElementById("logoutButton")
-              .addEventListener("click",() => {
+              .addEventListener("click", () => {
                   closeProfileMenu();
                   closeTabSearch();
                   closeFilter();
-                  document.getElementById("mainApp").hidden = true;
-                  document.getElementById("pagePasswordGate").hidden = false;
-                  pagePasswordInput.value = "";
-                  pagePasswordError.hidden = true;
-                  pagePasswordInput.focus();
+                  showPasswordGate();
               });
 
-          function handlePagePasswordLogin(){
-              if(
-                  pagePasswordUsername.value !== "Zone O" ||
-                  pagePasswordInput.value.trim() !== "Alain2027@ZAS"
-              ){
-                  pagePasswordError.hidden = false;
-                  pagePasswordInput.focus();
-                  pagePasswordInput.select();
-                  return;
-              }
-
-              pagePasswordError.hidden = true;
-              document.getElementById("pagePasswordGate").hidden = true;
-              document.getElementById("mainApp").hidden = false;
-              createTabs();
-              openTab("apg");
-          }
-
-          pagePasswordInput.addEventListener("input",() => {
+          pagePasswordInput.addEventListener("input", () => {
               pagePasswordError.hidden = true;
           });
 
           document
               .getElementById("pagePasswordLogin")
-              .addEventListener("click",handlePagePasswordLogin);
+              .addEventListener("click", handlePagePasswordLogin);
 
-          pagePasswordForm.addEventListener("submit",event => {
+          pagePasswordForm.addEventListener("submit", event => {
               event.preventDefault();
               handlePagePasswordLogin();
           });
 
-          pagePasswordInput.addEventListener("keydown",event => {
+          pagePasswordInput.addEventListener("keydown", event => {
               if(event.key === "Enter"){
                   event.preventDefault();
                   handlePagePasswordLogin();
               }
           });
+
+          async function restoreAuthSession(){
+              const token = sessionStorage.getItem(sessionTokenKey);
+              const expiresAt = Number(sessionStorage.getItem(sessionExpiryKey));
+
+              if(!token || !expiresAt || Date.now() >= expiresAt){
+                  clearAuthSession();
+                  return;
+              }
+
+              try{
+                  const response = await fetch(authWorkerUrl + "/auth/check", {
+                      method: "GET",
+                      headers: { "Authorization": "Bearer " + token }
+                  });
+                  const result = await response.json().catch(() => ({}));
+
+                  if(response.ok && result.authenticated){
+                      scheduleSessionExpiry(expiresAt);
+                      showDashboard();
+                  }else{
+                      showPasswordGate("Your session ended. Please sign in again.");
+                  }
+              }catch{
+                  pagePasswordError.textContent =
+                      "Could not check your saved session. Please try signing in again.";
+                  pagePasswordError.hidden = false;
+              }
+          }
+
+          document.addEventListener("visibilitychange", () => {
+              if(document.visibilityState === "visible"){
+                  const expiresAt = Number(sessionStorage.getItem(sessionExpiryKey));
+                  if(expiresAt && Date.now() >= expiresAt){
+                      endExpiredSession();
+                  }
+              }
+          });
+
+          restoreAuthSession();
 
           </script>
 
