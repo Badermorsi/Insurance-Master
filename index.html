@@ -7841,24 +7841,28 @@
                               td.classList.add("alternative-different-form-cell");
                           }
 
-                          const value =
-                              valueString(
-                                  merge && tab.id === "contacts"
-                                      ? (
-                                          Array.isArray(currentTab.rows?.[merge.start])
-                                              ? currentTab.rows[merge.start][c]
-                                              : currentTab.rows?.[merge.start]?.[column]
-                                      )
-                                      : (
-                                          Array.isArray(row)
-                                              ? row[c]
-                                              : row[column]
-                                      )
-                              );
+                          // Keep the original cell value so APG's optional
+                          // UPP Expiry Date column can be formatted before display.
+                          const rawValue =
+                              merge && tab.id === "contacts"
+                                  ? (
+                                      Array.isArray(currentTab.rows?.[merge.start])
+                                          ? currentTab.rows[merge.start][c]
+                                          : currentTab.rows?.[merge.start]?.[column]
+                                  )
+                                  : (
+                                      Array.isArray(row)
+                                          ? row[c]
+                                          : row[column]
+                                  );
 
+                          const value = valueString(rawValue);
 
                           td.textContent =
-                              value;
+                              tab.id === "apg" &&
+                              normalizeColumnName(column) === "uppexpirydate"
+                                  ? formatApgUppExpiryDate(rawValue)
+                                  : value;
 
                           if(
                               tab.id === "contacts" &&
